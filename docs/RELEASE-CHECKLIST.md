@@ -42,8 +42,8 @@
 ## 公开前最后一遍
 
 ```bash
-# 1) 密钥与生产信息
-grep -RIn -E "43\.135|210\.16|/srv/mx|/root/|BUILD_ID|UMAMI_SITE_ID|DEEPSEEK_API_KEY=|sk-[A-Za-z0-9]{10,}" . --exclude-dir=node_modules --exclude=package-lock.json
+# 1) 密钥与生产信息（把 <your-server-ip> 换成自己的，检查时用实际值）
+grep -RIn -E "<your-server-ip>|srv/mx|root/ai-key|BUILD_ID|UMAMI_SITE_ID|DEEPSEEK_API_KEY=|sk-[A-Za-z0-9]{10,}" . --exclude-dir=node_modules --exclude=package-lock.json
 
 # 2) Git 历史
 git log --format='%an <%ae> %s'
