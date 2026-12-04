@@ -101,7 +101,7 @@ Next.js 15 (App Router, standalone), React 19, PostgreSQL, Lexical + Markdown, s
 ## License
 
 - **Code**: MIT, © 2026 Sun San (Amos Sun). See [LICENSE](LICENSE).
-- **Sample posts and site copy**: all rights reserved by the author; included for demonstration only, not covered by the MIT license.
+- **Sample posts and site copy**: all rights reserved by the author; included for demonstration only, not covered by the MIT license. See [NOTICE.md](NOTICE.md).
 - **Fonts**: Noto Serif SC / Noto Serif KR, SIL Open Font License 1.1 (© Adobe). See `docs/OFL.txt`.
 - **Dependencies**: MIT / BSD-3-Clause / Apache-2.0 (sharp is optional LGPL); not vendored.
 

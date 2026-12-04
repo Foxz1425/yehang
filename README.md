@@ -220,7 +220,7 @@ Next.js 15（App Router、standalone）、React 19、PostgreSQL、Lexical + Mark
 ## 许可
 
 - **代码**：MIT，版权归 2026 孙弎（Amos Sun）。见 [LICENSE](LICENSE)。
-- **示例文章与界面文案**：版权归作者所有，随模板仅作演示，不随代码许可证授权；换成自己的内容后再发布。
+- **示例文章与界面文案**：版权归作者所有，随模板仅作演示，不随代码许可证授权；见 [NOTICE.md](NOTICE.md)。换成自己的内容后再发布。
 - **字体**：Noto Serif SC / Noto Serif KR，SIL Open Font License 1.1，版权归 Adobe；全文见 `docs/OFL.txt`，第三方声明见 `docs/THIRD-PARTY-NOTICES.md`。
 - **依赖**：MIT / BSD-3-Clause / Apache-2.0（含可选 LGPL 的 sharp），不随仓库分发。
 
