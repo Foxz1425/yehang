@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "夜航 · 一个给写作者的个人博客模板",
+  "license": "MIT",
   "engines": {
     "node": ">=20.11"
   },

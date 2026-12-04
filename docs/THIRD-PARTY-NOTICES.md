@@ -1,6 +1,6 @@
-﻿# 第三方声明
+# 第三方声明
 
-本仓库包含或依赖以下第三方作品。代码许可证见 `LICENSE`（待作者确认）。
+本仓库包含或依赖以下第三方作品。代码许可证见 `LICENSE`（MIT）；示例文章与界面文案另按文末说明保留版权。
 
 ## 字体
 
@@ -12,7 +12,7 @@
 - 源文件：Noto Serif SC VF / Noto Serif KR VF，版本 `2.003-H1`，name 表声明 OFL 1.1。
 - 仓库中的 WOFF2 为按站点用字裁切的子集，属于 OFL 意义上的 Modified Version；name 表未声明 Reserved Font Name，因此沿用原字体名并注明「子集」。
 - 许可证全文：`docs/OFL.txt`。分发时该文件必须随字体一起保留。
-- 重新生成子集：`tools/font-subset.cjs`，说明见 `docs/05-字体与分享卡.md`。模板当前子集为 2,538 字（1,295 汉字），由仓库内示例内容与界面文案收字生成。
+- 重新生成子集：`tools/font-subset.cjs`，说明见 `docs/05-字体与分享卡.md`。模板当前子集为 2,511 字（1,270 汉字），由仓库内示例内容与界面文案收字生成。
 
 ## 依赖
 
@@ -23,6 +23,8 @@
 | next | MIT |
 | react / react-dom | MIT |
 | pg | MIT |
+| subset-font（字体工具，可选安装） | BSD-3-Clause |
+| fontverter / harfbuzzjs / wawoff2 / pako | BSD-3-Clause / MIT / MIT / MIT AND Zlib |
 | @img/sharp-*（Next 可选原生图像依赖） | Apache-2.0 AND LGPL-3.0-or-later |
 | caniuse-lite（构建期数据） | CC-BY-4.0 |
 

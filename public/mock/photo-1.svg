@@ -1,11 +1,37 @@
-<svg width="1200" height="800" xmlns="http://www.w3.org/2000/svg">
+<svg width="1200" height="800" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#d4a574;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#a67c52;stop-opacity:1" />
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#24231f"/>
+      <stop offset="46%" stop-color="#7d5f4e"/>
+      <stop offset="72%" stop-color="#c99a72"/>
+      <stop offset="100%" stop-color="#e4c7a4"/>
     </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5c5147"/>
+      <stop offset="100%" stop-color="#1b1916"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e2a25"/>
+      <stop offset="100%" stop-color="#171512"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.16"/></feComponentTransfer>
+    </filter>
   </defs>
-  <rect width="1200" height="800" fill="url(#grad1)"/>
-  <circle cx="600" cy="400" r="120" fill="#f1f0ec" opacity="0.3"/>
-  <text x="600" y="400" font-size="48" font-family="serif" fill="#f1f0ec" text-anchor="middle" dominant-baseline="middle" opacity="0.8">Mountain Sunrise</text>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <circle cx="812" cy="300" r="92" fill="#f4ead9" opacity="0.86" filter="url(#soft)"/>
+  <circle cx="812" cy="300" r="62" fill="#f7efe1" opacity="0.92"/>
+  <path d="M0 560 L170 470 L320 520 L470 430 L640 505 L820 455 L1010 530 L1200 470 L1200 620 L0 620 Z" fill="url(#ridge)" opacity="0.9"/>
+  <path d="M0 610 L230 560 L470 600 L720 555 L980 605 L1200 570 L1200 800 L0 800 Z" fill="url(#sea)"/>
+  <g stroke="#f1f0ec" stroke-width="1" opacity="0.16">
+    <path d="M80 660 H420"/><path d="M520 675 H930"/><path d="M160 704 H370"/><path d="M680 718 H1120"/><path d="M260 748 H520"/><path d="M760 760 H1040"/>
+  </g>
+  <g fill="#f1f0ec" opacity="0.22" filter="url(#soft)">
+    <ellipse cx="340" cy="330" rx="240" ry="24"/>
+    <ellipse cx="760" cy="405" rx="300" ry="18"/>
+  </g>
+  <rect width="1200" height="800" filter="url(#grain)" opacity="0.5"/>
 </svg>

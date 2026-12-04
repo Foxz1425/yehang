@@ -8,44 +8,42 @@
 - [x] 剔除研发页（`/proto`、`/motion-lab`）、实验组件、内部报告、验收夹具
 - [x] 站点身份、导航、页脚、功能开关收进 `site.config.json`，运行时读取
 - [x] 页脚作者句子与海子引文移除；分享卡、OG 卡、字体子集全部重建
-- [x] demo 模式 `YEHANG_DEMO=1`：十篇虚构文章、留言、友链，不连库
+- [x] demo 模式 `YEHANG_DEMO=1`：十篇虚构文章、留言、友链，不连库；示例文章带单图与组图
 - [x] 统计默认关闭；友情链接本站卡片、关于页邮箱、后台入口全部配置化
-- [x] 中英 README、配置/后台/字体文档、Issue/PR 模板、截图
-- [x] Windows 全新目录验证：`npm ci` → `npm run build` → standalone 启动 → 12 条路由 200
-- [x] 运行时配置验证：改 `site.config.json` 的站名/开关，刷新即生效（含 BOM 容错）
-- [x] `outputFileTracingIncludes` 确认 `site.config.json` 进入 standalone
-
-## 发布前必须由作者确认
-
-- [ ] **代码许可证**：拟 MIT。确认后替换 `LICENSE`（现为「保留所有权利」占位）。
-- [ ] **示例文章与界面文案授权**：随模板演示可以，但许可证独立于代码；确认「仅演示、版权保留」或指定 CC 协议。
-- [ ] **作者署名**：README 现在写「孙弎（Amos Sun）」与 `amossun.online`；确认保留或改成 GitHub 账号。
-- [ ] **Git 提交身份**：当前提交者用 `Amos Sun <amossun@users.noreply.github.com>`；发布前按需改全局 `user.name` / `user.email` 后 amend。
-- [ ] **字体体积**：当前子集 2,538 字 / 464KB；是否改用 `--with-common` 的约 1.2MB 版本。
+- [x] 去除 `/srv/mx`、`/root` 私有路径读取；数据库、AI Key、口令、点赞盐全部走环境变量
+- [x] 中英 README、配置/后台/字体文档、Issue/PR 模板、真实 Demo 截图
+- [x] `sql/init.sql` + `npm run db:init`：空库建表、重复执行幂等
+- [x] `npm run font:check`、`font:build -- --from-db`、`--with-common` 验证
+- [x] Windows 全新目录：`npm ci` → `npm run build` → standalone 启动 → 12 条路由 200
+- [x] Linux（Ubuntu 26.04 / Node 26.13）全新目录：安装、构建、standalone 启动、12 条路由 200
+- [x] 真实 Mix Space core v16.4.0：文章/译文/评论/留言板/友链申请/点赞
+- [x] 真实后台媒体闭环：登录 → 上传 → 草稿（单图 + 组图）→ 发布 → 前台渲染；浏览器灯箱打开/切换/Escape
+- [x] 未配置 AI、统计关闭时页面正常，不加载统计脚本、不调用模型
+- [x] 代码许可证确定 MIT；示例内容版权声明独立保留
+- [x] 公开前密钥/隐私扫描（生产 IP、数据库口令、AI Key、Umami id、内部路径 0 命中）
+- [x] GitHub private 仓库 `Foxz1425/yehang`，已勾选 Template repository，topics 已设
+- [ ] 在线 Demo `https://demo.amossun.online/`（等 DNS A 记录生效后配 nginx + 证书）
+- [ ] Release v0.1.0 与 tag
+- [ ] 作者确认后转 public
 
 ## 尚未验证 / 待补
 
-- [ ] Linux（Ubuntu）上的安装与 standalone 部署
-- [ ] 真实 Mix Space 后台：文章取数、评论提交、友链申请
-- [ ] 真实后台的媒体发表闭环（单图/组图/灯箱/EXIF）
-- [ ] `sql/` 建表脚本与 `npm run db:init`（当前文档列出表名，未附 DDL）
 - [ ] iOS / Android 真机字体与排版
-- [ ] 分享卡的按文章生成脚本（当前只有站点通用卡）
+- [ ] 每篇文章分享卡的生成脚本（当前只有站点通用卡）
 
 ## 仓库设置（Private → Public）
 
-1. GitHub 新建 private 仓库 `yehang`，push `main`。
-2. Settings → General → Template repository 勾选。
-3. Topics：`blog` `nextjs` `mix-space` `personal-blog` `template`。
+1. GitHub 新建 private 仓库 `yehang`，push `main`。已完成。
+2. Settings → General → Template repository 勾选。已完成。
+3. Topics：`blog` `nextjs` `mix-space` `personal-blog` `template`。已完成。
 4. 发布 Release `v0.1.0`，附 CHANGELOG。
-5. 作者确认许可证与公开内容后转 public。
+5. 公开前再跑下面「公开前最后一遍」，通过后转 public。
 
 ## 公开前最后一遍
 
 ```bash
 # 1) 密钥与生产信息
-grep -RIn -E "43\.135|210\.16|BUILD_ID|srv/mx|UMAMI_SITE_ID|DEEPSEEK" .
-grep -RIn -E "amossun|9058730" app components lib mock
+grep -RIn -E "43\.135|210\.16|/srv/mx|/root/|BUILD_ID|UMAMI_SITE_ID|DEEPSEEK_API_KEY=|sk-[A-Za-z0-9]{10,}" . --exclude-dir=node_modules --exclude=package-lock.json
 
 # 2) Git 历史
 git log --format='%an <%ae> %s'

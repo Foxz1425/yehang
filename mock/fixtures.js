@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 夜航模板示例数据（demo）。
  *
  * 只在 YEHANG_DEMO=1 时用：不连生产库、不碰生产接口，也不含任何真实账号、
@@ -202,12 +202,31 @@ const post10LexicalContent = JSON.stringify({
         ],
       },
       {
-        type: 'image',
-        src: '/mock/photo-2.svg',
-        alt: '树叶上的露珠，逆光',
-        width: 1000,
-        height: 1200,
-        caption: '逆光拍摄，露珠有了生命',
+        type: 'paragraph',
+        children: [
+          {
+            type: 'text',
+            text: '同一件事的几个角度，排在一起叫组图。图注写在每张下面，不必再一张张解释。',
+          },
+        ],
+      },
+      {
+        type: 'gallery',
+        layout: 'grid',
+        aspect: '4:3',
+        fit: 'cover',
+        images: [
+          {
+            src: '/mock/photo-2.svg',
+            alt: '树叶上的露珠，逆光',
+            caption: '逆光拍摄，露珠有了生命',
+          },
+          {
+            src: '/mock/photo-3.svg',
+            alt: '窗边的光，落在纸上',
+            caption: '窗边的光，落在纸上',
+          },
+        ],
       },
       {
         type: 'paragraph',

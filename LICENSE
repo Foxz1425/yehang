@@ -1,13 +1,27 @@
-Copyright (c) 2026 夜航模板作者（署名待确认）
+MIT License
 
-All rights reserved.
+Copyright (c) 2026 孙弎 (Amos Sun)
 
-本仓库的代码许可证尚未确定。作者确认后，本文件会替换为正式许可证（建议 MIT）。
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-在许可证确定之前，不得复制、修改、分发、再许可或用于商业目的。
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-例外与单独授权：
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-- 字体（Noto Serif SC / Noto Serif KR 子集）按 SIL Open Font License 1.1 授权，见 `docs/OFL.txt`。
-- 示例文章、界面文案与示例迭代记录版权归作者所有，仅随模板作演示，不随代码许可证授权。
-- 第三方依赖按各自许可证授权，见 `docs/THIRD-PARTY-NOTICES.md`。
+---
+
+示例文章、界面文案与示例迭代记录（mock/、lib/lang-dict.js、lib/log.js 等）
+版权归作者所有，仅随本模板作演示，不随上述 MIT 许可证授权。使用前请替换为
+自己的内容，或保留出处。

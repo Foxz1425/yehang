@@ -4,6 +4,8 @@
 
 夜航最初是 [amossun.online](https://amossun.online/) 背后的那个博客。模板保留了视觉、排版和写作体验，去掉了作者的文章、域名、密钥和服务器配置。
 
+**在线 Demo：** <https://demo.amossun.online/>（十篇虚构文章，不连数据库）
+
 你可以拿它：
 
 - **不接后台**，跑一个带十篇示例文章的 Demo，先把样子看起来；
@@ -34,6 +36,10 @@
 | 友链星图 | 手机 |
 | --- | --- |
 | ![友链](docs/screenshots/links-1440-light.png) | ![手机](docs/screenshots/home-390-light.png) |
+
+| 文章里的图片与组图 | 灯箱 |
+| --- | --- |
+| ![媒体](docs/screenshots/media-1440-light.png) | ![灯箱](docs/screenshots/media-lightbox-1440.png) |
 
 ## 功能
 
@@ -67,8 +73,10 @@ Demo 模式不连数据库、不连后台、不读任何密钥：十篇示例文
 ### 接自己的后台
 
 1. 按 [Mix Space 文档](https://github.com/mx-space/core) 部署 core v16.4+ 与 admin，准备 PostgreSQL。
-2. `.env.local` 里填 `MX_API_URL`、`PG_*`，把 `YEHANG_DEMO` 设为 `0`。
-3. `npm run dev`；部署见下一节。
+2. 在后台建 `about` / `guestbook` / `says` 三个页面（slug 固定；不建也能启动，这三块会留空）。
+3. 建模板自己的表：`npm run db:init`（只建 `yehang_*`，不碰 core 的表）。
+4. `.env.local` 里填 `MX_API_URL`、`PG_*`，把 `YEHANG_DEMO` 设为 `0`。
+5. `npm run dev`；部署见下一节。
 
 夜航只读 core 的文章、页面、友链、评论；只写自己的点赞、摘句与译文缓存表。协议与建表见 [`docs/04-接入后台.md`](docs/04-接入后台.md)。
 
@@ -95,13 +103,15 @@ Demo 模式不连数据库、不连后台、不读任何密钥：十篇示例文
 
 图标与分享卡是文件：替换 `app/icon.png`、`app/apple-icon.png`、`public/og/site.png`。
 
-字体是自托管的 Noto Serif SC 子集（当前 2538 字，约 464KB）。换字体或补字：
+字体是自托管的 Noto Serif SC 子集（当前 2,511 字，约 456KB）。换字体或补字：
 
 ```bash
 npm run setup:tools
 # 把 NotoSerifSC-VF.ttf / NotoSerifKR-VF.ttf 放进 tools/fonts-src/
-npm run font:build              # 只收仓库里真实出现的字
-npm run font:build -- --with-common   # 额外收 GB2312 一级字，给新文章兜底
+npm run font:check                  # 先查数据库里有没有缺字
+npm run font:build                  # 只收仓库里真实出现的字
+npm run font:build -- --from-db     # 额外收后台文章/页面/评论/译文里的字
+npm run font:build -- --with-common # 额外收 GB2312 一级字，给新文章兜底
 ```
 
 细节见 [`docs/05-字体与分享卡.md`](docs/05-字体与分享卡.md)。
@@ -126,6 +136,37 @@ YEHANG_DEMO=1 SITE_URL=https://your.site \
 
 `site.config.json` 已由 `next.config.mjs` 的 `outputFileTracingIncludes` 追踪进 standalone；换站名直接改 `.next/standalone/site.config.json`，刷新即可。
 
+生产环境把变量写进 systemd，不要只写进 `.env.local`（standalone 不读它）：
+
+```ini
+# /etc/systemd/system/yehang.service
+[Unit]
+Description=Night Flight blog
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/yehang/.next/standalone
+Environment=PORT=3000
+Environment=SITE_URL=https://your.site
+Environment=YEHANG_DEMO=0
+Environment=MX_API_URL=http://127.0.0.1:2333/api/v3
+Environment=PG_HOST=127.0.0.1
+Environment=PG_PORT=5432
+Environment=PG_USER=mx
+Environment=PG_PASSWORD=...
+Environment=PG_DATABASE=mx_core
+Environment=YEHANG_LIKE_SALT=...
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`YEHANG_LIKE_SALT` 或工作目录下的 `data/like-salt` 要跟数据库一起备份；丢了它，旧点赞会被当成新访客。
+
 nginx 反代要点：
 
 ```nginx
@@ -133,6 +174,7 @@ location / {
     proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 }
 
 # 后台 API 直连 core，别让 Next 再包一层
@@ -151,7 +193,9 @@ components/       页面组件（帘子、海图、星图、写作线、灯箱�
 lib/              取数、语言层、渲染、配置读取
 mock/             demo 数据（十篇虚构文章）
 public/           字体、图标、分享卡、demo 图片
-tools/            字体子集构建
+scripts/          db:init 等一次性脚本
+sql/              模板自建表 DDL
+tools/            字体子集构建与缺字检查
 docs/             配置、后台协议、字体、截图
 site.config.json  站点身份
 ```
@@ -162,11 +206,12 @@ Next.js 15（App Router、standalone）、React 19、PostgreSQL、Lexical + Mark
 
 ## 已知限制
 
-- 只在 Windows 上完整跑过安装与构建；Linux 部署路径待你复验。
-- 图片上传依赖 Mix Space 后台，模板只负责前台渲染。
+- 安装/构建在 Windows 与 Ubuntu（Node 26、PostgreSQL 18）上验证过；macOS 未单独验证。
+- 图片上传依赖 Mix Space 后台，模板只负责前台渲染；媒体发表闭环已在隔离的真实 core 上验证。
 - 四语界面文案在 `lib/lang-dict.js`；新增语言要补一份表。
 - AI 译文是可选服务，需要自己的 DeepSeek Key；不配也能正常发文。
-- 生产媒体文章（带图/组图）未在真实后台写测试；Demo 的图片是本地占位。
+- 每篇文章的分享卡生成脚本未随模板提供；只带站点通用卡，后台换图即可。
+- iOS / Android 真机字体与排版未测。
 
 ## 贡献
 
@@ -174,10 +219,10 @@ Next.js 15（App Router、standalone）、React 19、PostgreSQL、Lexical + Mark
 
 ## 许可
 
-- **代码**：拟 MIT，待作者最终确认。确认前保留所有权利，不要复制分发。
+- **代码**：MIT，版权归 2026 孙弎（Amos Sun）。见 [LICENSE](LICENSE)。
 - **示例文章与界面文案**：版权归作者所有，随模板仅作演示，不随代码许可证授权；换成自己的内容后再发布。
 - **字体**：Noto Serif SC / Noto Serif KR，SIL Open Font License 1.1，版权归 Adobe；全文见 `docs/OFL.txt`，第三方声明见 `docs/THIRD-PARTY-NOTICES.md`。
-- **依赖**：MIT / Apache-2.0 / LGPL（sharp，可选），不随仓库分发。
+- **依赖**：MIT / BSD-3-Clause / Apache-2.0（含可选 LGPL 的 sharp），不随仓库分发。
 
 ## 作者与出处
 
