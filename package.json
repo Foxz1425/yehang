@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start -p 3000",
+    "start": "node .next/standalone/server.js",
     "setup:tools": "npm install --prefix tools --ignore-scripts --no-audit --no-fund",
     "font:build": "node tools/font-subset.cjs"
   },

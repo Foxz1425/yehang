@@ -23,6 +23,8 @@
 
 - 研发页（`/proto`、`/motion-lab`）、实验帘子组件、性能验收夹具、内部报告与生产服务器信息。
 - 作者文章的分享卡、作者全站语料的字体子集、Umami 生产站点 ID。
+- 未调用模块 `lib/mx-protocol.js`、`lib/quotes-feed.js`，未引用的四张截图，以及图片上传组件的孤立 CSS。
+- `npm start` 改为直接运行 standalone server（`next start` 与 `output: standalone` 不兼容）。
 
 ## [未发布]
 

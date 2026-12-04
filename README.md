@@ -68,7 +68,7 @@ Demo 模式不连数据库、不连后台、不读任何密钥：十篇示例文
 
 1. 按 [Mix Space 文档](https://github.com/mx-space/core) 部署 core v16.4+ 与 admin，准备 PostgreSQL。
 2. `.env.local` 里填 `MX_API_URL`、`PG_*`，把 `YEHANG_DEMO` 设为 `0`。
-3. `npm run dev`（或 `npm run build && npm start`）。
+3. `npm run dev`；部署见下一节。
 
 夜航只读 core 的文章、页面、友链、评论；只写自己的点赞、摘句与译文缓存表。协议与建表见 [`docs/04-接入后台.md`](docs/04-接入后台.md)。
 

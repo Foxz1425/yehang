@@ -1,4 +1,4 @@
-# 第三方声明
+﻿# 第三方声明
 
 本仓库包含或依赖以下第三方作品。代码许可证见 `LICENSE`（待作者确认）。
 
@@ -35,7 +35,7 @@
 
 - Mix Space core v16.4.0：<https://github.com/mx-space/core>。模板只通过 HTTP 调用其 API，不包含其代码；部署时按其仓库许可证执行。
 - Lexical：<https://github.com/facebook/lexical>（MIT）。模板只渲染 Lexical 的 JSON 结构，不打包编辑器。
-- Innei/haklex：<https://github.com/Innei/haklex>。`lib/mx-protocol.js` 的字段依据其导出结构整理。
+- Innei/haklex：<https://github.com/Innei/haklex>。Lexical 节点的字段依据其导出结构整理，协议记录见 `docs/04-接入后台.md`。
 
 ## 示例内容
 
@@ -44,3 +44,4 @@
 ## 外部服务
 
 Umami、DeepSeek、hitokoto 均为可选集成，模板不包含其代码或密钥；启用前请阅读各自的服务条款与隐私政策。
+
