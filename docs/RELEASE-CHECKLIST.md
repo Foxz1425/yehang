@@ -22,8 +22,8 @@
 - [x] 代码许可证确定 MIT；示例内容版权声明独立保留
 - [x] 公开前密钥/隐私扫描（生产 IP、数据库口令、AI Key、Umami id、内部路径 0 命中）
 - [x] GitHub private 仓库 `Foxz1425/yehang`，已勾选 Template repository，topics 已设
-- [ ] 在线 Demo `https://demo.amossun.online/`（等 DNS A 记录生效后配 nginx + 证书）
-- [ ] Release v0.1.0 与 tag
+- [x] 在线 Demo `https://demo.amossun.online/`（A 记录 + nginx + Let's Encrypt，demo 服务与生产 core 隔离）
+- [x] Release v0.1.0 与 tag
 - [ ] 作者确认后转 public
 
 ## 尚未验证 / 待补
@@ -36,7 +36,7 @@
 1. GitHub 新建 private 仓库 `yehang`，push `main`。已完成。
 2. Settings → General → Template repository 勾选。已完成。
 3. Topics：`blog` `nextjs` `mix-space` `personal-blog` `template`。已完成。
-4. 发布 Release `v0.1.0`，附 CHANGELOG。
+4. 发布 Release `v0.1.0`，附 CHANGELOG。已完成。
 5. 公开前再跑下面「公开前最后一遍」，通过后转 public。
 
 ## 公开前最后一遍

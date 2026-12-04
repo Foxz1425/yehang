@@ -185,6 +185,8 @@ location /api/v3/ {
 
 生产必须设 `SITE_URL`，否则 canonical 会指向占位地址。
 
+升级、补字、备份与 core 升级检查见 [`docs/06-维护.md`](docs/06-维护.md)。
+
 ## 目录结构
 
 ```
