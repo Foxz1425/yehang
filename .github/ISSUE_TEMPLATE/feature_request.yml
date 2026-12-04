@@ -1,0 +1,43 @@
+name: 功能建议
+description: 想法、改进、或模板没覆盖到的使用场景
+title: "[idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        夜航是有明确视觉主张的模板：不加仪表盘式的功能，不换设计方向。
+        建议先看 `docs/00-模板化方案.md` 的目标与非目标。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到什么问题
+      description: 先写场景，不要先写方案。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你希望怎么解决
+    validations:
+      required: false
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影响范围
+      options:
+        - 配置 / 文档
+        - 排版与阅读
+        - 动效
+        - 四语
+        - 后台接入
+        - 部署
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoff
+    attributes:
+      label: 代价
+      description: 会不会引入新依赖、改变视觉语言、增加维护面？
+    validations:
+      required: false

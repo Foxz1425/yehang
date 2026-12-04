@@ -1,0 +1,3350 @@
+/* ─────────────────────────────────────────────────────────────
+   2026-11-04 追加层：读条时间轴 / 几何透视带 / 关于栏 / 斜体署名
+   放在 globals.css 之后加载，同名选择器在这里覆盖旧值。
+   ───────────────────────────────────────────────────────────── */
+
+/* ── 首页：上半是一片帘子，下半是顶格的大字 ───────────────────
+   参考站的分段：一整片竖线（上密下疏＝一个点在高处），底下压一行
+   小字和「最近」的入口，再底下是写满整行宽的标题。
+   竖线是骨架，波只加在下半：上面是帘，落到近处才化开。 */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 4.5rem);
+  padding-bottom: clamp(1.5rem, 4vh, 2.75rem);
+}
+
+.hero__field {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 34svh;
+  overflow: hidden;
+}
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.65rem 2rem;
+  padding-block: 1.15rem 1.35rem;
+}
+
+.hero__lead {
+  max-width: 30rem;
+  font-size: var(--fs-small);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.hero__now {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--ink);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.hero__now-arrow {
+  transition: transform var(--t-mid) var(--ease);
+}
+
+.hero__now:hover {
+  color: var(--accent);
+}
+
+.hero__now:hover .hero__now-arrow {
+  transform: translateX(4px);
+}
+
+/* 写满整行宽的两行：字号按最长那行的真实字宽反算。
+   2026-11-10 换句：中文「我最爱你们。」6 个字（真字体量 = 6em），比旧句 8 个字短一截；
+   上限收到 10rem——允许短句右边自然留白，但不把字号放大到顶满旧宽度（136px → 160px 封顶）。
+   各语言按自己的字宽量（英 11.05em / 日 12em / 韩 10.1em，含 2% 左右的余量），不套中文的除数。 */
+.hero__statement {
+  font-size: min(10rem, calc((100vw - 4.2rem) / 6.3));
+  line-height: 1.02;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+/* 首页大字也翻译（v74）：每种语言按自己的字宽反算（500 字重下真字体量的：
+   英文 11.18em、日文 12em、韩文 10.09em），上限按内容宽 1088px 收——
+   英文那句最长，6.05rem 时铺到 1082px；除数留出滚动条吃掉的 30px，别顶出 shell。 */
+html[lang='en'] .hero__statement {
+  font-size: min(6.05rem, calc((100vw - 4.2rem) / 11.7));
+}
+
+html[lang='ja'] .hero__statement {
+  font-size: min(5.5rem, calc((100vw - 4.2rem) / 12.55));
+}
+
+html[lang='ko'] .hero__statement {
+  font-size: min(6.6rem, calc((100vw - 4.2rem) / 10.55));
+}
+
+.hero__statement .ln {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.04em;
+  margin-block: -0.04em;
+}
+
+.hero__statement .ln > span {
+  display: inline-block;
+  white-space: nowrap;
+  transform: translateY(112%);
+  animation: line-rise 820ms var(--e-out) both;
+}
+
+/* 一行从自己的框里升上来（首页大字用；v47 收敛时从 globals 挪到这儿，别再删） */
+@keyframes line-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* ── 墨线岛屿（v49）：内页页头的底子 ────────────────────
+   原来在首页当大字底下的水，用户说「岛屿不是放在首页和前面的强眼球，
+   是放在次一级体现不同」——于是首页还回帘子，内页换成横线海图：
+   标题与导语是岛，线到字跟前断开、绕过去。组件在 components/chart-field.js。 */
+.phead__field {
+  pointer-events: none;
+}
+
+/* 载入那一幕：小字先来，两行大字一前一后推上来 */
+.is-booting .hero__meta {
+  animation: rise 680ms var(--e-out) 760ms both;
+}
+
+.is-booting .hero__statement .ln:nth-child(1) > span {
+  animation-delay: 880ms;
+}
+
+.is-booting .hero__statement .ln:nth-child(2) > span {
+  animation-delay: 960ms;
+}
+
+/* ── 载入：一颗梅点，开出一个洞 ───────────────────────────────
+   盖着一张纸，中央那颗点先长出来，然后纸从这颗点向外开洞，
+   页面在一片洞里露出来；字的出场顺序写在上面 .is-booting 里。 */
+
+/* 一整张纸从中间分成上下两半，各自往外退；点先长出来，纸退开时它散掉。
+   只用 transform / opacity：这两个属性走合成层，不会每帧重绘整屏
+   （之前用遮罩改半径，就是卡的那一环）。 */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  /* 兜底：万一 JS 迟迟没跑起来，2.6 秒后这张纸自己消失，别把页面永远盖着 */
+  animation: veil-cut 1ms 2600ms forwards;
+}
+
+@keyframes veil-cut {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+.veil__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.4%;
+  background: var(--paper);
+  will-change: transform;
+}
+
+.veil__half--up {
+  top: 0;
+  animation: veil-up 820ms var(--e-out) 540ms forwards;
+}
+
+.veil__half--down {
+  bottom: 0;
+  animation: veil-down 820ms var(--e-out) 540ms forwards;
+}
+
+/* 那颗点站在纸上面：纸分开时它还看得见，最后自己散掉 */
+.veil__dot {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 91;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation:
+    veil-dot 560ms var(--e-out) both,
+    veil-dot-out 460ms var(--ease) 620ms forwards;
+}
+
+@keyframes veil-up {
+  to {
+    transform: translateY(-101%);
+  }
+}
+
+@keyframes veil-down {
+  to {
+    transform: translateY(101%);
+  }
+}
+
+@keyframes veil-dot {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes veil-dot-out {
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* 关于：题目在左，话在右 */
+.about__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.about__col .about__lead {
+  margin: 0;
+}
+
+.about__col .about__body {
+  margin: 0;
+}
+
+/* ── 文稿页：内容优先，语言退到侧栏 ───────────────────────────
+   这一页不为构图服务：题目收小、一屏内进列表；设计那套东西
+   （竖轴、梅点、钟点、极细的字）全放进左边那条栏里。 */
+
+.archive {
+  padding-block-start: clamp(2.5rem, 6vh, 3.5rem);
+}
+
+.archive__head {
+  display: block;
+  padding-bottom: 2.25rem;
+}
+
+.archive__title {
+  font-size: clamp(1.9rem, 2.6vw, 2.4rem);
+  line-height: 1.2;
+}
+
+.archive__lead {
+  margin-top: 0.75rem;
+  max-width: 34rem;
+  font-size: var(--fs-body);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.archive__body {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 3.75rem);
+  align-items: start;
+}
+
+.archive__main {
+  min-width: 0;
+}
+
+/* 那根竖轴：时间往下走，每落一次笔一颗梅点 */
+.rail {
+  position: sticky;
+  top: 6.25rem;
+  align-self: start;
+}
+
+.rail__label {
+  margin-bottom: 1.1rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.rail__marks {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.15rem;
+}
+
+.rail__marks::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  background: var(--field-strong);
+}
+
+.rail__marks li {
+  position: relative;
+  padding-left: 1.5rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail__marks li::before {
+  content: '';
+  position: absolute;
+  left: 0.5px;
+  top: 0.5em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.rail__time {
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.rail__day {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.rail__sum {
+  margin-top: 1.75rem;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 索引降级时的说明：只在读不全的时候出现，正常页面没有这行 */
+.rail__note {
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 翻页：只在篇数超过一页时出现。不画卡片、不描边，就是列表末尾的一行字。 */
+.archive__pager {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.archive__pager-link {
+  color: var(--ink-2);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.archive__pager-link:hover {
+  color: var(--accent);
+}
+
+.archive__pager-link.is-off {
+  color: var(--ink-3);
+  opacity: 0.45;
+}
+
+.archive__pager-pos {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+/* 取一页时列表先淡一点，别让旧结果看着像新结果（动效被禁时也不影响可读） */
+.explorer.is-loading .entries {
+  opacity: 0.55;
+  transition: opacity 160ms var(--ease);
+}
+
+.explorer__note {
+  grid-column: 1 / -1;
+  font-size: var(--fs-small);
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+@media (max-width: 900px) {
+  .archive__body {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    display: none;
+  }
+}
+
+/* 署名用斜体，像手写签在标题下面 */
+.lead__name {
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 720px) {
+  .hero {
+    min-height: 0;
+    padding-bottom: 1.5rem;
+  }
+
+  .hero__field {
+    flex: 0 0 auto;
+    height: 46svh;
+    min-height: 0;
+  }
+
+  .hero__meta {
+    padding-block: 1rem;
+  }
+
+  .hero__lead {
+    font-size: 0.82rem;
+  }
+
+  /* 手机上「6 个字铺满」会小得没气势，改成一屏两行的写法：留给两行，
+     字号按「最长那行 6 个字 × 96% 宽」算，接近但不溢出。
+     英/日/韩的第二行比中文长，手机上让它自然折行（下面的 white-space），字号仍跟中文一样大，
+     不为了塞进一行把大字缩到区块标题以下。 */
+  .hero__statement {
+    font-size: calc((100vw - 2.6rem) / 6.45);
+  }
+
+  /* 英文 / 日文 / 韩文：字号跟中文一样大，第二行放不下就自然折行（旧版只让日文折） */
+  html[lang='en'] .hero__statement,
+  html[lang='ja'] .hero__statement,
+  html[lang='ko'] .hero__statement {
+    font-size: calc((100vw - 2.6rem) / 6.45);
+  }
+
+  html[lang='en'] .hero__statement .ln > span,
+  html[lang='ja'] .hero__statement .ln > span,
+  html[lang='ko'] .hero__statement .ln > span {
+    white-space: normal;
+  }
+
+  .nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem 0.85rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ── 内页统一页头（v49）：一片墨线海图，标题与导语是岛 ───────── */
+.phead {
+  position: relative;
+  padding-block: clamp(6rem, 14.5vh, 8.5rem) 2.75rem;
+  overflow: hidden;
+}
+
+.phead__field {
+  position: absolute;
+  inset: 0;
+  /* 上下让它化开：线不能像被裁纸刀切过一样停在页头边 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 76%, transparent 100%);
+}
+
+.phead__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.phead__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.phead__title {
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.phead__lead {
+  max-width: 34rem;
+  margin-top: 0.9rem;
+  font-size: var(--fs-body);
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.phead__meta {
+  margin-top: 1rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+/* ── 一言：两栏，一句一格，靠留白分开 ─────────────────────── */
+.says {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.say {
+  break-inside: avoid;
+  margin: 0 0 2.25rem;
+}
+
+.say__text {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* ── 一言：三段主次分明——顶上那一句、别人书里的、我写下的 ──── */
+.says-page {
+  padding-block: clamp(2.5rem, 6vh, 3.5rem) 0;
+}
+
+.say-group {
+  margin-top: clamp(3rem, 7vh, 4.5rem);
+}
+
+.say-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+
+.say-group__title {
+  position: relative;
+  padding-left: 0.85rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.say-group__title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  bottom: 0.28em;
+  width: 2px;
+  background: var(--accent);
+}
+
+.say-group__count {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.say-group__note {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+/* 稿子里的那一段是附注，不是并列的第二栏：字号小、没有竖线、没有计数，
+   一行一句，出处跟在后面，读起来是脚注不是对句 */
+.say-group--tail {
+  margin-top: clamp(3.5rem, 9vh, 5.5rem);
+}
+
+.say-group__title--quiet {
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+
+.say-group__title--quiet::before {
+  background: var(--field-strong);
+}
+
+.tail-says {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.tail-say {
+  break-inside: avoid;
+  margin: 0 0 1.05rem;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  color: var(--ink-body);
+}
+
+.tail-say__text {
+  color: var(--ink-body);
+}
+
+.tail-say__by {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.says {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.say {
+  break-inside: avoid;
+  margin: 0 0 2.1rem;
+}
+
+.say__text {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.say__by {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+/* 别人书里的：字大一号，前面一道梅色的短竖线 */
+.says--book .say {
+  padding-left: 0.9rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.says--book .say__text {
+  font-size: 1.125rem;
+}
+
+.says--book .say__by {
+  color: var(--ink-2);
+}
+
+/* 我写下的：正文字号，墨色照旧不淡，靠出处和那道灰竖线区分 */
+.says--own .say {
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--field-strong);
+}
+
+.says--own .say__text {
+  font-size: 1rem;
+  color: var(--ink-body);
+}
+
+.says--own .say__by {
+  color: var(--ink-3);
+}
+
+/* ── 右下角状态板：走到哪、读了多深、回顶 ──────────────────── */
+.rail-status {
+  position: fixed;
+  right: clamp(1rem, 2vw, 1.75rem);
+  bottom: clamp(1rem, 2.5vh, 1.75rem);
+  z-index: 30;
+  width: 13.5rem;
+  padding: 0.85rem 1rem 0.8rem;
+  background: var(--tone-1);
+  border-radius: var(--radius);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 300ms var(--ease), transform 340ms var(--e-out);
+  pointer-events: none;
+}
+
+.rail-status.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.rail-status__now {
+  position: relative;
+  padding-left: 0.7rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.rail-status__now::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.12em;
+  bottom: 0.12em;
+  width: 2px;
+  background: var(--accent);
+}
+
+.rail-status__bar {
+  display: block;
+  height: 2px;
+  margin-top: 0.75rem;
+  background: var(--field-strong);
+}
+
+.rail-status__fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+.rail-status__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.rail-status__pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.rail-status__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.rail-status__top:hover {
+  color: var(--accent);
+}
+
+/* ── 迭代：左边版本与时间，右边三行 ───────────────────────── */
+.log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-item {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 2rem 3rem;
+  padding-block: 1.75rem;
+}
+
+.log-item__when {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-item__ver {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.log-item__at {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.log-item__title {
+  font-size: 1.35rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.log-item__lines {
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.log-item__lines li::before {
+  content: '·';
+  margin-right: 0.55em;
+  color: var(--ink-3);
+}
+
+/* ── 友链 ─────────────────────────────────────────────────── */
+.links__heading {
+  margin-bottom: 1.25rem;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+/* 还没有友链时，别摆一张空星图（v85） */
+.links__empty {
+  padding: 2.5rem 0 0.5rem;
+  font-size: var(--fs-body);
+  color: var(--ink-2);
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 22rem));
+  justify-content: center;
+  gap: 1.5rem 2rem;
+}
+
+.link-card__title {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.link-card__title a:hover {
+  color: var(--accent);
+}
+
+.link-card__desc {
+  margin-top: 0.25rem;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.link-card__url {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.links__ask {
+  margin-top: 4rem;
+  max-width: 34rem;
+}
+
+.links__ask p {
+  margin-top: 0.75rem;
+  color: var(--ink-2);
+}
+
+.links__need {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-2);
+  display: grid;
+  gap: 0.2rem;
+}
+
+.links__note {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+/* ── 留言 ─────────────────────────────────────────────────── */
+.memo-wrap {
+  max-width: 44rem;
+}
+
+.memo__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.85rem;
+}
+
+.memo__title {
+  font-size: var(--fs-h2);
+}
+
+.memo__count {
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.memo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.75rem;
+}
+
+.memo-item__text {
+  font-size: 1.02rem;
+  line-height: 1.85;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.memo-item__meta {
+  margin-top: 0.45rem;
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.memo-item__author {
+  color: var(--ink-2);
+}
+
+/* 站长的回复：贴在留言下面，左边一道细线当空间，不缩成一个卡片 */
+.memo-replies {
+  margin: 0.9rem 0 0;
+  padding: 0 0 0 1.1rem;
+  list-style: none;
+  display: grid;
+  gap: 0.9rem;
+  border-left: 1px solid color-mix(in srgb, var(--ink-3) 28%, transparent);
+}
+
+.memo-reply__text {
+  font-size: 0.98rem;
+  line-height: 1.85;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.memo-item__badge {
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.memo__empty {
+  color: var(--ink-3);
+}
+
+.memo-form {
+  margin-top: 3.25rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.memo-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.memo-input {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--tone-1);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.memo-input::placeholder {
+  color: var(--ink-3);
+}
+
+.memo-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.memo-textarea {
+  resize: vertical;
+  line-height: 1.75;
+}
+
+.memo-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.memo-form__count {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.memo-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.memo-form__error {
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+
+.memo-form__notice {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+/* ── 喜欢本站 ─────────────────────────────────────────────── */
+.foot__like {
+  margin-top: 2.5rem;
+}
+
+/* v71：一枚按钮 + 旁边一颗心和一个数，写着有几个人按过（v72：0 也显示） */
+.like-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.like__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.like__heart {
+  width: 0.78rem;
+  height: auto;
+  flex: none;
+  fill: var(--accent);
+}
+
+.like {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.4rem;
+  padding: 0.45rem 1.1rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  background: var(--field);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.like:hover {
+  color: var(--ink);
+  background: var(--field-strong);
+}
+
+.like__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition: transform var(--t-mid) var(--e-out), background var(--t-fast) var(--ease);
+}
+
+.like.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.like.is-on .like__dot {
+  background: var(--accent);
+  transform: scale(1.4);
+}
+
+@media (max-width: 720px) {
+  .says {
+    columns: 1;
+  }
+
+  /* v61：手机上不藏，收成一枚小状态（百分比 + ↑），跟文章页右下角那枚同款 */
+  .rail-status {
+    width: auto;
+    padding: 0.45rem 0.65rem;
+    background: var(--paper);
+    border: 1px solid var(--field-strong);
+  }
+
+  .rail-status__now,
+  .rail-status__bar {
+    display: none;
+  }
+
+  .rail-status__meta {
+    margin-top: 0;
+    gap: 0.4rem;
+  }
+
+  .rail-status__top {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .rail-status__top span {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  /* 一言、关于、迭代上的排版 */
+  /* .page__split 的移动端规则在文件末尾（基础规则在后面，写这里会被盖掉） */
+
+  .tail-says {
+    columns: 1;
+  }
+
+  .tail-say__by {
+    white-space: normal;
+  }
+
+  .phead {
+    padding-block: 5rem 2rem;
+  }
+
+  .phead__title {
+    font-size: 1.9rem;
+  }
+
+  .log-item {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .memo-form__row {
+    grid-template-columns: 1fr;
+  }
+
+  /* v72：linkform / fmap 的移动端覆盖原来写在这里，被后面更靠后的基础规则盖掉了（坑 34），
+     整段挪到文件末尾的 @media 里；这里不再重复。 */
+}
+
+/* ── 一言上方那一句：自己轮换 ─────────────────────────────── */
+.now-say {
+  margin-bottom: clamp(2.5rem, 6vh, 4rem);
+  padding-left: 1.1rem;
+  border-left: 2px solid var(--accent);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 280ms var(--ease), transform 320ms var(--e-out);
+}
+
+.now-say.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.now-say__text {
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  line-height: 1.6;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.now-say__by {
+  margin-top: 0.6rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+/* ── 关于页：左边那栏原来右边对齐、挤到正文里去，改左对齐 + 收窄 ── */
+.page__split {
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  gap: 2.5rem 4rem;
+}
+
+.page__aside {
+  gap: 1.75rem;
+}
+
+.page__facts {
+  max-width: none;
+  text-align: left;
+  gap: 0.85rem;
+}
+
+.page__facts > div {
+  grid-template-columns: 4.8rem minmax(0, 1fr);
+  gap: 0.8rem;
+}
+
+.page__facts dd {
+  overflow-wrap: anywhere;
+}
+
+.page__avatar {
+  width: 44px;
+  height: 44px;
+}
+
+/* ── 文章页右侧：一根贴着正文走的阅读尺 ─────────────── */
+.post-side {
+  max-width: none;
+  height: calc(100vh - 9.5rem);
+  min-height: 18rem;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  gap: 0;
+}
+
+/* 页脚那句：说明「夜航」是站名，不是人名 */
+.foot__sub {
+  margin-top: 0.9rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+/* ── 友链星图：本站是中间那颗梅星，朋友围着它 ───────────────── */
+.links__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.links__count {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.fmap {
+  position: relative;
+  height: clamp(30rem, 40vw, 34rem);
+  margin-bottom: clamp(2.5rem, 6vh, 4rem);
+}
+
+.fmap__sky,
+.fmap__scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* 远处几粒星比地球走得慢一点，指针一过就看出远近 */
+.fmap__sky {
+  pointer-events: none;
+  transform: translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * -9px), 0);
+}
+
+.fmap__sky i {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: var(--o, 0.18);
+}
+
+.fmap__scene {
+  transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 5px), 0);
+}
+
+.fmap__space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 轨道：一串很小的点，给星图一个边，不做网格 */
+.fmap__orbit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-opacity: 0.16;
+  stroke-dasharray: 1.5 6.5;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity 260ms var(--ease);
+}
+
+/* 航线：从地球边缘起飞，微微外弓 */
+.fmap__route {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-opacity: 0.26;
+  transition: stroke var(--t-fast) var(--ease), stroke-opacity var(--t-fast) var(--ease);
+}
+
+.fmap__route.is-active {
+  stroke: var(--accent);
+  stroke-opacity: 0.85;
+}
+
+.fmap.has-active .fmap__route:not(.is-active) {
+  stroke-opacity: 0.1;
+}
+
+.fmap.has-active .fmap__orbit {
+  stroke-opacity: 0.07;
+}
+
+/* ── 地球：一个圆、三条纬线、两条转着的经线、一根轴 ─────────── */
+.fmap__self {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 46%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  transition: opacity 320ms var(--ease);
+}
+
+.fmap.has-active .fmap__self {
+  opacity: 0.55;
+}
+
+.fmap__globesvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+
+.fmap__rim,
+.fmap__lat,
+.fmap__meridian,
+.fmap__axis {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.fmap__rim {
+  stroke-opacity: 0.58;
+}
+
+.fmap__lat {
+  stroke-opacity: 0.22;
+}
+
+.fmap__meridian {
+  stroke-opacity: 0.3;
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  animation: fmap-turn 44s linear infinite;
+}
+
+.fmap__meridian--b {
+  animation-delay: -11s;
+}
+
+.fmap__meridian--still {
+  animation: none;
+}
+
+.fmap__axis {
+  stroke-opacity: 0.26;
+}
+
+.fmap__herering {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.45;
+  animation: fmap-here 7s var(--ease) infinite;
+}
+
+.fmap__heredot {
+  fill: var(--accent);
+}
+
+/* 地球的名牌：球下面一行，整块可点回首页 */
+.fmap__selflabel {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.1rem 0.3rem;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--paper);
+}
+
+.fmap__selftitle {
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.fmap__selfurl {
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 星星：点本身就是坐标，名字挂在点外侧，不是点下面 ───────── */
+.fmap__node {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.fmap__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 220ms var(--e-out), background var(--t-fast) var(--ease);
+}
+
+.fmap__dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.45);
+  transition: opacity 220ms var(--ease), transform 320ms var(--e-out);
+}
+
+.fmap__node.is-active .fmap__dot {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+.fmap__node.is-active .fmap__dot::after {
+  opacity: 0.6;
+  transform: scale(1);
+}
+
+.fmap.has-active .fmap__node:not(.is-active) .fmap__dot {
+  background: var(--ink-3);
+}
+
+.fmap__label {
+  position: absolute;
+  top: calc(-0.86em);
+  display: grid;
+  gap: 0.16rem;
+  width: clamp(9rem, 13.5vw, 10.5rem);
+  padding: 0.16rem 0.36rem 0.12rem;
+  background: var(--paper);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.fmap__node--right .fmap__label {
+  left: calc(100% + 0.85rem);
+  text-align: left;
+}
+
+.fmap__node--left .fmap__label {
+  right: calc(100% + 0.85rem);
+  text-align: right;
+}
+
+.fmap__title {
+  font-size: 0.92rem;
+  color: var(--ink);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.fmap__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.fmap__url {
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.fmap__node.is-active .fmap__title {
+  color: var(--accent);
+}
+
+.fmap.has-active .fmap__node:not(.is-active) .fmap__title,
+.fmap.has-active .fmap__node:not(.is-active) .fmap__desc {
+  color: var(--ink-3);
+}
+
+.fmap--dense .fmap__desc {
+  display: none;
+}
+
+/* 停在一颗星上：一颗光离开地球，沿着那条航线飞过去 */
+.fmap__spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  offset-rotate: 0deg;
+  animation: fmap-spark 900ms var(--e-out) both;
+}
+
+.fmap__spark::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ── 入场：图在首屏里等那张纸退干净，在下面才等滚到 ─────────── */
+.fmap.is-armed:not(.is-in) .fmap__globesvg,
+.fmap.is-armed:not(.is-in) .fmap__selflabel,
+.fmap.is-armed:not(.is-in) .fmap__orbit,
+.fmap.is-armed:not(.is-in) .fmap__route,
+.fmap.is-armed:not(.is-in) .fmap__dot,
+.fmap.is-armed:not(.is-in) .fmap__label {
+  opacity: 0;
+}
+
+.fmap.is-in .fmap__globesvg {
+  animation: fmap-globe 760ms var(--e-out) backwards;
+}
+
+.fmap.is-in .fmap__selflabel {
+  animation: fmap-fade 460ms var(--e-out) 520ms backwards;
+}
+
+.fmap.is-in .fmap__orbit {
+  animation: fmap-fade 700ms var(--e-out) 120ms backwards;
+}
+
+.fmap.is-in .fmap__route {
+  animation: fmap-fade 640ms var(--e-out) calc(220ms + var(--i, 0) * 70ms) backwards;
+}
+
+.fmap.is-in .fmap__dot {
+  animation: fmap-star 420ms var(--e-out) calc(360ms + var(--i, 0) * 60ms) backwards;
+}
+
+.fmap.is-in .fmap__label {
+  animation: fmap-fade 460ms var(--e-out) calc(440ms + var(--i, 0) * 60ms) backwards;
+}
+
+@keyframes fmap-turn {
+  0% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(0.16);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+  75% {
+    transform: scaleX(0.16);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fmap-here {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes fmap-globe {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fmap-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fmap-star {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fmap-spark {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.links__apply {
+  margin-top: clamp(3.5rem, 9vh, 6rem);
+}
+
+.links__rules {
+  margin: 0 0 2.25rem;
+  padding-left: 1.05rem;
+  max-width: 38rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.linkform__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 2.5rem 3.5rem;
+  align-items: start;
+}
+
+.linkform__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1.5rem;
+}
+
+.linkform__field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.linkform__field--wide {
+  grid-column: 1 / -1;
+}
+
+.linkform__label {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.linkform__preview-label {
+  margin-bottom: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+/* 预览卡：跟友链那一格长得一样，只是没有飞出来的动画 */
+.linkform__card {
+  padding: 0.95rem 1rem;
+  background: var(--tone-1);
+  border-radius: var(--radius);
+  border-left: 2px solid var(--accent);
+}
+
+.linkform__card-title {
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.linkform__card-desc {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.linkform__card-url {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.linkform__hint {
+  margin-top: 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+/* 递友链申请的回执：成功、没成 */
+.linkform__msg {
+  margin-top: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.linkform__msg--error {
+  color: var(--accent);
+  opacity: 0;
+  animation: lf-rise 240ms var(--e-out) both;
+}
+
+/* 递上之后的一笔（v90）：梅点先落在按钮正上方，再往左拖出一道线，字最后浮上来。
+   点是小号的星图梅点——还没亮的那一颗，等通过。 */
+.linkform__sent {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.2rem;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.linkform__sent-mark {
+  position: relative;
+  flex: none;
+  width: 8rem;
+  height: 6px;
+}
+
+.linkform__sent-line {
+  position: absolute;
+  left: 0;
+  top: 2.5px;
+  width: 100%;
+  height: 1px;
+  background: var(--ink-3);
+  transform: scaleX(0);
+  transform-origin: right center;
+  /* 先画出来，停两秒多再褪掉——最后留下的是那颗点（v90） */
+  animation:
+    lf-draw 360ms var(--e-out) 60ms both,
+    lf-dry 300ms var(--e-out) 2500ms both;
+}
+
+.linkform__sent-dot {
+  position: absolute;
+  right: -3px;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  animation: lf-land 170ms var(--e-out) both;
+}
+
+.linkform__sent-text {
+  opacity: 0;
+  animation: lf-rise 240ms var(--e-out) 340ms both;
+}
+
+@keyframes lf-draw {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes lf-land {
+  0% {
+    transform: scale(0);
+  }
+  62% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes lf-dry {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.linkform__foot {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-top: 1.75rem;
+}
+
+.linkform__ghost {
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.linkform__ghost:hover {
+  color: var(--accent);
+}
+
+.linkform__foot .btn {
+  margin-left: auto;
+}
+
+.linkform__foot .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── 关于：左边题目和入口，右边正文，两栏都填满 ─────────────── */
+.about__text {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 1.5rem 4rem;
+}
+
+.about__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.about__col {
+  max-width: 34rem;
+}
+
+/* ── 友链：从消失点飞出来 ─────────────────────────────────── */
+.links-stage {
+  position: relative;
+}
+
+.links-stage__vp {
+  position: absolute;
+  left: 50%;
+  top: -0.5rem;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  border: 1px solid var(--accent); /* taste-skill-ignore: 一颗 7px 的标记，不是方框 */
+  opacity: 0.55;
+}
+
+.links-stage .link-card {
+  animation: link-fly 860ms var(--e-out) both;
+  transform-origin: 50% 100%;
+}
+
+.links-stage .link-card:nth-child(1) {
+  animation-delay: 40ms;
+}
+.links-stage .link-card:nth-child(2) {
+  animation-delay: 140ms;
+}
+.links-stage .link-card:nth-child(3) {
+  animation-delay: 240ms;
+}
+.links-stage .link-card:nth-child(4) {
+  animation-delay: 340ms;
+}
+.links-stage .link-card:nth-child(5) {
+  animation-delay: 440ms;
+}
+.links-stage .link-card:nth-child(6) {
+  animation-delay: 540ms;
+}
+
+@keyframes link-fly {
+  from {
+    opacity: 0;
+    transform: translateY(-46%) scale(0.62);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    display: none;
+  }
+
+  .links-stage .link-card {
+    animation: none;
+  }
+}
+
+/* ── 写作线：从第一篇到今天的日期轴 ─────────────────────────
+   2026-11-10 改：日期只常驻首尾两个；中间的节点保留，但不再各自挂一个日期。
+   停在 / 聚焦 / 点按节点时，轴下方那块固定高度的纯文字区才写「日期 · 篇名」。 */
+
+.wline {
+  position: relative;
+  margin: 3.2rem 0 0;
+  --wline-plot: 4rem;
+}
+
+.wline__plot {
+  position: relative;
+  height: var(--wline-plot);
+}
+
+.wline__axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px; /* taste-skill-ignore: 日期轴的轴线（数据），不是分隔线 */
+  background: var(--ink-2);
+  opacity: 0.24;
+  transform-origin: 0 50%;
+}
+
+.wline__group {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.45rem;
+  /* 组盒子是透明的，但会挡住旁边那组的点；只让点自己接事件。 */
+  pointer-events: none;
+}
+
+.wline__stem {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-0.5px);
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.wline__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dot-w, 1.4rem);
+  height: 1.4rem;
+  border-radius: 50%;
+  color: inherit;
+  pointer-events: auto;
+}
+
+.wline__mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 200ms var(--e-out);
+}
+
+.wline__dot:hover .wline__mark,
+.wline__dot:focus-visible .wline__mark {
+  transform: scale(1.55);
+}
+
+.wline__dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 轴下面：月份刻度 → 首尾日期 → 详情 → 写作范围。 */
+
+.wline__below {
+  position: relative;
+}
+
+.wline__months {
+  position: relative;
+  height: 1.35rem;
+}
+
+.wline__tick {
+  position: absolute;
+  top: 0.08rem;
+  width: 1px;
+  height: 0.32rem;
+  transform: translateX(-50%);
+  background: var(--ink-3);
+  opacity: 0.45;
+}
+
+.wline__month {
+  position: absolute;
+  top: 0.5rem;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 窄屏放不下时只收月份的字，刻度线还在，时间比例不动（wline-live 量完加这个类） */
+.wline__month.is-crowded {
+  visibility: hidden;
+}
+
+.wline__ends {
+  position: relative;
+  height: 1.6rem;
+  margin-top: 0.55rem;
+}
+
+/* 首尾两个日期靠得太近时上下错一层；量在 wline-live 里做 */
+.wline.is-stacked .wline__ends {
+  height: 2.75rem;
+}
+
+.wline__end {
+  position: absolute;
+  top: 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wline.is-stacked .wline__end--last {
+  top: 1.15rem;
+}
+
+/* 详情区：平时是一行高的空位（不推页面），有交互才写字。
+   无浮动、无阴影、无底面板，就是一行字（日期 · 篇名）。 */
+.wline__detail {
+  position: relative;
+  margin-top: 0.55rem;
+  min-height: 1.45rem;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.wline__detail-row {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.wline__detail-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wline__detail-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--ink-3) 45%, transparent);
+  text-underline-offset: 0.28em;
+  transition: color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease);
+}
+
+.wline__detail-link:hover,
+.wline__detail-link:focus-visible {
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.wline__detail-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.wline__detail-date {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wline__detail-sep {
+  margin: 0 0.4em;
+  color: var(--ink-3);
+}
+
+.wline__detail-title {
+  color: var(--ink);
+}
+
+.wline__sum {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* 选中 / 正在看的那一颗：梅色细环，轻微强调，不铺面积。 */
+.wline__dot.is-selected .wline__mark {
+  transform: scale(1.6);
+  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 3px;
+}
+
+/* 停在列表里的某篇上时，只让对应的那颗梅点亮一下；不是新动画，也不铺面积。 */
+.wline__dot.is-linked:not(:hover):not(:focus-visible):not(.is-selected) .wline__mark {
+  transform: scale(1.45);
+}
+
+/* ── 手机上的阅读进度：右侧栏藏掉以后，顶边留一条细线 ──────────────── */
+/* 桌面上右侧那根才是主体，这条不出现；断点跟 .post-side 一致（1000px） */
+
+.read-top {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .read-top {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 50;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    pointer-events: none;
+  }
+
+  .read-top__fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+}
+
+/* ── 单篇的语言切换：中文原文 + 译文（v41） ─────────────────────── */
+
+.post__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.05rem;
+  margin-top: 1.15rem;
+  font-size: 0.82rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
+.langs__item {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.langs__item:hover,
+.langs__item.is-on {
+  color: var(--ink);
+}
+
+.langs__item:focus-visible {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+/* hidden 属性要压过 .post__body 自己的 display */
+[hidden] {
+  display: none !important;
+}
+
+/* ── 页脚的语言：全站一起换（v42） ─────────────────────────────── */
+
+.foot__lang {
+  margin-top: 1.7rem;
+}
+
+.lang-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.05rem;
+  font-size: 0.82rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
+
+/* ── 2026-11-05（v50）：两笔动作 ────────────────────────────────
+   ① 换页不是「啪」地换：整页从下面 6px 上来，180ms，expo-out。
+   ② 内页页头：海图在画，标题和导语往下落定，两层错开 60ms。
+   ③ 写作线：尺子自己从左画到右（620ms），点一组一组落定（45ms 一组）。
+   只用 transform / opacity；都在 620ms 内结束，滚到眼前才开始。 */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wline-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wline-land {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 换页：整页上浮（不加 fill，动完就撒手，别留一个动画对象在 wrapper 上） */
+.page-enter {
+  animation: page-in var(--t-fast) var(--e-out);
+}
+
+/* 内页页头：字落在水上 */
+.phead__title {
+  animation: page-in 260ms var(--e-out) both;
+}
+
+.phead__lead {
+  animation: page-in 260ms var(--e-out) 60ms both;
+}
+
+/* 写作线：先画线，再落点 */
+.wline__axis {
+  transform-origin: 0 50%;
+}
+
+.reveal.is-in .wline__axis,
+.wline.is-in .wline__axis {
+  animation: wline-draw 620ms var(--e-out) both;
+}
+
+.reveal.is-in .wline__group,
+.wline.is-in .wline__group {
+  animation: wline-land 300ms var(--e-out) both;
+  animation-delay: calc(200ms + var(--gi, 0) * 45ms);
+}
+
+/* 动效被禁时只留淡入，不留位移 */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .phead__title,
+  .phead__lead,
+  .reveal.is-in .wline__axis,
+  .wline.is-in .wline__axis {
+    animation: none;
+  }
+
+  .reveal.is-in .wline__group,
+  .wline.is-in .wline__group {
+    animation: page-fade 200ms ease both;
+    animation-delay: 0ms;
+  }
+}
+
+
+/* ── 关于页正文（v52）：文字搬到后台「页面 · about」里了 ─────────
+   v69 重排：一句一行。v70 起整页统一——同一字号、同一颜色、同一段距，
+   前后两句不再一大一小（用户：「文字间距统一一下 有些字体不统一」）。 */
+.page__prose > p {
+  margin: 1.4rem 0;
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--ink-body);
+  text-wrap: pretty;
+}
+
+.page__prose > p:first-child {
+  margin-top: 0;
+}
+
+.page__sign {
+  margin: 2rem 0 0;
+}
+
+
+/* ── 页脚重排（v55）：手机上站名与题记竖着排，导航换行 ─────────── */
+@media (max-width: 720px) {
+  .foot {
+    padding: 4.5rem 0 3rem;
+  }
+
+  .foot__credit {
+    text-align: left;
+    margin-top: 0.2rem;
+  }
+
+  .foot__nav {
+    margin-top: 2.25rem;
+    gap: 0.45rem 1.25rem;
+  }
+
+  .foot__base {
+    margin-top: 2rem;
+  }
+
+  .foot__tail {
+    gap: 1.1rem;
+  }
+}
+
+
+/* ── 首页题记（v58）：在「我写的」和「书里的」之间自己换 ───────── */
+.quote__rotor {
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 300ms var(--e-out), transform 300ms var(--e-out);
+}
+
+.quote__rotor.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote__rotor {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+
+/* ── 统一（v58）：文章页的标题跟内页页头同一个入场 ─────────────── */
+.post__title {
+  animation: page-in 260ms var(--e-out) both;
+}
+
+.post__deck {
+  animation: page-in 260ms var(--e-out) 60ms both;
+}
+
+
+/* ── 手机右下角的小状态（v60）：百分比 + 回顶，滚过一点才浮出 ───── */
+.read-chip {
+  position: fixed;
+  right: 14px;
+  bottom: 18px;
+  z-index: 40;
+  display: none;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.72rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--field-strong);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 220ms var(--e-out), transform 220ms var(--e-out);
+  pointer-events: none;
+}
+
+.read-chip.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.read-chip__arrow {
+  color: var(--accent);
+}
+
+@media (max-width: 1000px) {
+  .read-chip {
+    display: inline-flex;
+  }
+}
+
+
+/* ── 手机上的页头（v60）：海图不铺满整块，只在顶上留一条水线 ─────
+   窄屏里把字掏空会把整片线挖成一团白，不如让线在自己的带子里走，
+   标题压在带子下面——像一条地平线。 */
+@media (max-width: 720px) {
+  .phead {
+    padding-block: 7.5rem 2rem;
+  }
+
+  .phead__field {
+    inset: 0 0 auto 0;
+    height: 6rem;
+  }
+}
+
+
+/* ── 手机上：关于页两栏改成竖排（v61） ─────────────────────────
+   基础规则在文件后面，所以这条必须压在文件末尾，否则被盖掉。 */
+@media (max-width: 720px) {
+  .page__split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  /* v69：手机上先读本人的话，资料卡挪到后面 */
+  .page__body {
+    order: -1;
+  }
+
+  .tail-says {
+    columns: 1;
+  }
+
+  .tail-say__by {
+    white-space: normal;
+  }
+}
+
+
+/* ── 页头到正文的呼吸（v62）：原来 88px 的空，读起来像断了 ──────── */
+.phead + .section {
+  padding-top: 2rem;
+}
+
+/* 一言：第一组不要再多顶一层 */
+.say-group:first-of-type {
+  margin-top: 0;
+}
+
+
+/* ── 迭代页（v64）：竖轴跟着滚动长，读到哪儿到哪儿 ─────────────── */
+.log-wrap {
+  position: relative;
+}
+
+.log-list {
+  position: relative;
+  padding-left: 1.15rem;
+}
+
+.log-rail {
+  position: absolute;
+  left: 0;
+  top: 2.1rem;
+  bottom: 2.1rem;
+  width: 1px;
+  background: var(--field-strong);
+}
+
+.log-rail__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--accent);
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+
+.log-item {
+  position: relative;
+}
+
+.log-item::before {
+  content: '';
+  position: absolute;
+  left: -1.15rem;
+  top: 2.35rem;
+  width: 5px;
+  height: 5px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0;
+  transition: opacity 240ms var(--e-out);
+}
+
+.log-item.is-in::before {
+  opacity: 1;
+}
+
+
+
+
+/* 节点：横向压在轴线上，纵向对准版本号的字心 */
+.log-item::before {
+  left: -1.15rem;
+  top: 2.6rem;
+  margin-left: -2px;
+  width: 5px;
+  height: 5px;
+  opacity: 1;
+  background: var(--ink-3);
+  transition: background 240ms var(--e-out), transform 260ms var(--e-out);
+}
+
+/* 读过的节点：点亮，并且弹一下 */
+.log-item.is-past::before {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+
+/* ── 手机上的载入（v68）：这一笔短一半 ─────────────────────────
+   手机上多等一秒多只看一张纸分开，就是「打开很卡」的来源之一。
+   节奏压到 820ms 收完；JS 里的 HOLD 跟着改成 1000ms（load-veil.js）。 */
+@media (max-width: 720px) {
+  .veil__half--up,
+  .veil__half--down {
+    animation-duration: 520ms;
+    animation-delay: 300ms;
+  }
+
+  .veil__dot {
+    animation-duration: 340ms, 260ms;
+    animation-delay: 0ms, 400ms;
+  }
+
+  .is-booting .hero__meta {
+    animation-duration: 420ms;
+    animation-delay: 340ms;
+  }
+
+  .is-booting .hero__statement .ln:nth-child(1) > span {
+    animation-delay: 420ms;
+  }
+
+  .is-booting .hero__statement .ln:nth-child(2) > span {
+    animation-delay: 480ms;
+  }
+}
+
+/* ── 手机上的友链（v72）：表单与星图 ─────────────────────────
+   原来这几条写在中间那个 720px 块里，被后面更靠后的基础规则整段盖掉，
+   表现为「左栏挤成一条、星图节点压着字」。移动端覆盖一律放文件末尾（坑 34）。 */
+@media (max-width: 720px) {
+  .linkform__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .linkform__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .linkform__foot {
+    flex-wrap: wrap;
+    gap: 0.9rem 1.1rem;
+  }
+
+  .linkform__foot .btn {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* 首页关于：≤1000px 收成一栏——标题在上，话和出口在下（v83）。
+   这条必须留在文件最后：additions 里的两栏定义比 globals 的 @media 晚，
+   放前面会被它盖掉（坑 34/68 又一处）。 */
+@media (max-width: 1000px) {
+  .about__text {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+/* 递上之后那一笔：动效被禁时只留淡入（v90） */
+@media (prefers-reduced-motion: reduce) {
+  .linkform__sent-line,
+  .linkform__sent-dot {
+    animation: none;
+    transform: none;
+  }
+
+  .linkform__sent-text,
+  .linkform__msg--error {
+    animation: lf-fade 160ms linear both;
+  }
+}
+
+/* 手机上回执那一笔短一点、靠左——右下角的状态板会挡住右边的字（v91） */
+@media (max-width: 720px) {
+  .linkform__sent {
+    justify-content: flex-start;
+  }
+
+  .linkform__sent-mark {
+    width: 4.5rem;
+  }
+}
+
+/* ── 友链星图（v94）：窄屏把名字挪到星的上/下方 ──────────────
+   桌面名字在轨道左右两侧；窄屏放不下，就贴着星朝外（上面的在上、下面的在下）。
+   纸色底把轨道线在字跟前打断——线到字前停，是这套设计语言里允许的。 */
+@media (max-width: 899px) {
+  .fmap {
+    height: 31rem;
+  }
+
+  .fmap__self {
+    height: min(32%, 26vw);
+  }
+
+  .fmap__node .fmap__label {
+    top: auto;
+    right: auto;
+    left: 50%;
+    width: clamp(6rem, 18vw, 9rem);
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  .fmap__node.is-up .fmap__label,
+  .fmap__node.is-level .fmap__label {
+    bottom: 10px;
+  }
+
+  .fmap__node.is-down .fmap__label {
+    top: 10px;
+  }
+}
+
+/* 手机上只留名字：描述和网址收起来，标签按字的宽度走，
+   这样中间那颗星的名字不用缩、地球也能大一点（v94） */
+@media (max-width: 520px) {
+  .fmap__node .fmap__label {
+    width: max-content;
+    max-width: 9rem;
+  }
+
+  .fmap__desc,
+  .fmap__url,
+  .fmap__selfurl {
+    display: none;
+  }
+}
+
+/* 更窄的机器上，正好在赤道上的那颗（名字在星的上方、离地球最近）再收一点，
+   名字长了就折成两行，别去压地球的边（v94） */
+@media (max-width: 380px) {
+  .fmap__node.is-level .fmap__label {
+    max-width: 5rem;
+  }
+}
+
+/* 动效被禁时：只留淡入，地球不转、不跟指针、不飞光 */
+@media (prefers-reduced-motion: reduce) {
+  .fmap__scene,
+  .fmap__sky {
+    transform: none;
+  }
+
+  .fmap__meridian,
+  .fmap__herering {
+    animation: none;
+  }
+
+  .fmap__spark {
+    display: none;
+  }
+
+  .fmap__self,
+  .fmap__dot,
+  .fmap__dot::after,
+  .fmap__route,
+  .fmap__title,
+  .fmap__desc,
+  .fmap__url {
+    transition: none;
+  }
+
+  .fmap.is-in .fmap__globesvg,
+  .fmap.is-in .fmap__selflabel,
+  .fmap.is-in .fmap__orbit,
+  .fmap.is-in .fmap__route,
+  .fmap.is-in .fmap__dot,
+  .fmap.is-in .fmap__label {
+    animation: fmap-fade 200ms linear backwards;
+  }
+
+  .fmap__node.is-active .fmap__dot {
+    transform: none;
+  }
+}
+
+/* 写作线：窄屏把整块的上间距收回一点，详情区留两行高（长标题换行不推后面的内容）；
+   覆盖放在文件末尾，免得被前面更靠后的基础规则盖掉（坑 34/68）。 */
+@media (max-width: 720px) {
+  .wline {
+    margin-top: 2.4rem;
+  }
+
+  .wline__detail {
+    min-height: 2.9rem;
+  }
+}
+
+/* 写作线：动效被禁时，梅点的强调与详情链接的过渡都不过渡。 */
+@media (prefers-reduced-motion: reduce) {
+  .wline__mark,
+  .wline__detail-link {
+    transition: none;
+  }
+}
+
+/* 统计说明页的退出开关（不挂导航） */
+.stats-optout {
+  margin: 2.4rem 0 1rem;
+}
+
+.stats-optout__state {
+  margin: 0 0 0.9rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+/* 表单按钮（v101）：手机上三处主要操作统一成整行——留言、文章评论、友链申请。
+   次要操作（重置 / 复制内容）还是文字，不抢主按钮的分量。 */
+@media (max-width: 720px) {
+  .memo-form__foot,
+  .comment-form__foot {
+    flex-wrap: wrap;
+  }
+
+  .memo-form__actions,
+  .comment-form__actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .memo-form__actions .btn,
+  .comment-form__actions .comment-submit {
+    width: 100%;
+  }
+}
+
+/* ── 图库与组图 · CC-R02 ────────────────────────────────────
+   单张图片：<figure><img /><figcaption>…</figcaption></figure>
+   组图：<div class="gallery|image-group" data-layout="grid|row|...">...</div>
+   布局响应式，支持不同图片比例，确保正文网格保持一致。 */
+
+.prose figure {
+  margin: var(--vr-m) 0;
+  /* 确保图片容器不会因 margin collapsing 破坏节奏 */
+  overflow: hidden;
+}
+
+.prose figure img {
+  /* 保留 aspect-ratio 以防止 layout shift */
+  aspect-ratio: auto;
+  cursor: pointer;
+  transition: opacity 150ms var(--ease);
+  max-width: 100%;
+  height: auto;
+}
+
+.prose figure img:hover {
+  opacity: 0.85;
+}
+
+/* 图片布局变体（CC-R02） */
+.prose .figure--inline {
+  margin: var(--vr-m) auto;
+}
+
+/* 单图默认居中：编辑器里的「居中」就是这一个；宽度由 img 的 width 属性收窄 */
+.prose .figure--inline img {
+  display: block;
+  margin: 0 auto;
+}
+
+/* 环绕布局的图注跟图走左/右，不要居中 */
+.prose .figure--left figcaption,
+.prose .figure--right figcaption {
+  text-align: left;
+}
+
+.prose .figure--left {
+  float: left;
+  margin: 0 var(--vr-m) var(--vr-m) 0;
+  max-width: 45%;
+  shape-margin: 1rem;
+}
+
+.prose .figure--right {
+  float: right;
+  margin: 0 0 var(--vr-m) var(--vr-m);
+  max-width: 45%;
+  shape-margin: 1rem;
+}
+
+.prose .figure--wide {
+  margin-left: calc(-1 * var(--prose-indent, 0));
+  margin-right: calc(-1 * var(--prose-indent, 0));
+  width: calc(100% + 2 * var(--prose-indent, 0));
+  max-width: calc(100% + 2 * var(--prose-indent, 0));
+}
+
+.prose .figure--full {
+  margin: var(--vr-m) calc(-50vw + 50%);
+  width: 100vw;
+  max-width: 100vw;
+}
+
+/* 手机端：所有布局归一为 inline，清除浮动 */
+@media (max-width: 720px) {
+  .prose .figure--left,
+  .prose .figure--right {
+    float: none;
+    max-width: 100%;
+    margin: var(--vr-m) 0;
+  }
+
+  .prose .figure--wide,
+  .prose .figure--full {
+    margin: var(--vr-m) 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* ── 摄影信息卡（EXIF 展示）· CC-R02 ────────────────────────
+   显示相机型号、ISO、光圈、快门、焦距、拍摄时间 */
+
+.exif-panel {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  background: rgba(0, 0, 0, 0.02);
+  border-left: 3px solid var(--accent);
+  border-radius: 2px;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .exif-panel {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.exif-row {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.exif-item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.exif-label {
+  color: var(--ink-2);
+  font-weight: 500;
+  min-width: 3em;
+}
+
+.exif-value {
+  color: var(--ink);
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 0.95em;
+}
+
+/* 手机端栅栏化 */
+@media (max-width: 480px) {
+  .exif-panel {
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .exif-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .exif-item {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .exif-label {
+    min-width: auto;
+  }
+}
+
+.prose figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* 组图：grid 布局，自适应列数与间距 */
+.prose .gallery,
+.prose .image-group {
+  display: grid;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+  margin: var(--vr-m) 0;
+  grid-auto-flow: dense;
+}
+
+.prose .gallery[data-layout='grid'],
+.prose .image-group[data-layout='grid'] {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.prose .gallery[data-layout='row'],
+.prose .image-group[data-layout='row'] {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+/* 后台真支持的三种布局：grid / masonry / carousel（2026-12-04 按 Haklex 导出核对） */
+.prose .gallery[data-layout='masonry'],
+.prose .image-group[data-layout='masonry'] {
+  display: block;
+  columns: 2;
+  column-gap: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.prose .gallery[data-layout='masonry'] .gallery-item,
+.prose .image-group[data-layout='masonry'] .gallery-item {
+  break-inside: avoid;
+  margin: 0 0 clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.prose .gallery[data-layout='carousel'],
+.prose .image-group[data-layout='carousel'] {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose .gallery[data-layout='carousel'] .gallery-item,
+.prose .image-group[data-layout='carousel'] .gallery-item {
+  flex: 0 0 min(78%, 420px);
+  scroll-snap-align: start;
+}
+
+/* 后台的 fit=contain 用留白而不是裁切 */
+.prose .gallery[data-fit='contain'] img,
+.prose .image-group[data-fit='contain'] img {
+  object-fit: contain;
+  background: var(--tone-1);
+}
+
+.prose .gallery-item,
+.prose .image-group figure {
+  margin: 0;
+  min-width: 0;
+  /* 防止长 figcaption 溢出 */
+}
+
+.prose .gallery-item img,
+.prose .image-group figure img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  display: block;
+}
+
+.prose .gallery-item figcaption,
+.prose .image-group figure figcaption {
+  margin-top: 0.4rem;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+/* 手机端：组图改单列保证可读性 */
+@media (max-width: 768px) {
+  .prose .gallery,
+  .prose .image-group {
+    grid-template-columns: 1fr;
+  }
+
+  .prose .gallery[data-layout='row'],
+  .prose .image-group[data-layout='row'] {
+    grid-template-columns: 1fr;
+  }
+
+  .prose .gallery[data-layout='masonry'],
+  .prose .image-group[data-layout='masonry'] {
+    columns: 1;
+  }
+
+  .prose .gallery[data-layout='carousel'] .gallery-item,
+  .prose .image-group[data-layout='carousel'] .gallery-item {
+    flex-basis: 86%;
+  }
+}
+
+/* ── 图片查看器 · CC-R02 ────────────────────────────────────
+   轻量 Lightbox：点击打开，键盘/触屏导航，Escape 关闭。
+   不预加载图片，不加载图片库，只在点击时初始化。 */
+
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 150ms var(--ease) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.image-viewer__backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(27, 25, 22, 0.95);
+  /* 暗色模式不需要改，默认用纸色半透明 */
+}
+
+@media (prefers-color-scheme: light) {
+  .image-viewer__backdrop {
+    background-color: rgba(241, 240, 236, 0.98);
+  }
+}
+
+.image-viewer__container {
+  position: relative;
+  z-index: 1;
+  max-width: 90vw;
+  max-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-viewer__image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  animation: scale-in 150ms var(--ease) forwards;
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer,
+  .image-viewer__image {
+    animation: none;
+  }
+}
+
+/* 关闭按钮 */
+.image-viewer__close {
+  position: absolute;
+  top: clamp(1rem, 4vw, 2rem);
+  right: clamp(1rem, 4vw, 2rem);
+  z-index: 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.5rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 150ms var(--ease);
+}
+
+.image-viewer__close:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.image-viewer__close svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 计数 */
+.image-viewer__counter {
+  position: absolute;
+  bottom: clamp(1rem, 4vw, 2rem);
+  right: clamp(1rem, 4vw, 2rem);
+  z-index: 2;
+  font-size: var(--fs-small);
+  color: currentColor;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* 前后导航按钮 */
+.image-viewer__prev,
+.image-viewer__next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: currentColor;
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+  transition: opacity 150ms var(--ease);
+}
+
+.image-viewer__prev:hover,
+.image-viewer__next:hover {
+  opacity: 1;
+}
+
+.image-viewer__prev {
+  left: clamp(0.5rem, 2vw, 1rem);
+}
+
+.image-viewer__next {
+  right: clamp(0.5rem, 2vw, 1rem);
+}
+
+@media (max-width: 480px) {
+  .image-viewer__prev,
+  .image-viewer__next {
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.75rem;
+  }
+}
+
+/* ── 图片上传 · CC-R02 ────────────────────────────────────
+   本地研发工具，用于测试后台集成。 */
+
+.image-upload {
+  width: 100%;
+}
+
+.image-upload__zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 150px;
+  padding: 2rem;
+  border: 2px dashed var(--tone-2);
+  border-radius: 8px;
+  background-color: var(--paper);
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.image-upload__zone:hover {
+  border-color: var(--accent);
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+.image-upload__icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--ink-2);
+  opacity: 0.6;
+}
+
+.image-upload__label {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.image-upload__progress {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background-color: var(--tone-2);
+  border-radius: 2px;
+  overflow: hidden;
+  max-width: 300px;
+}
+
+.image-upload__bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light, var(--accent)));
+  transition: width 100ms linear;
+}
+
+.image-upload__error {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: #c41e3a;
+}
+
+.image-upload__retry {
+  padding: 0.5rem 1rem;
+  background-color: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: var(--fs-small);
+  transition: opacity 150ms var(--ease);
+}
+
+.image-upload__retry:hover {
+  opacity: 0.9;
+}

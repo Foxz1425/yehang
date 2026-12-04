@@ -1,0 +1,13 @@
+Copyright (c) 2026 夜航模板作者（署名待确认）
+
+All rights reserved.
+
+本仓库的代码许可证尚未确定。作者确认后，本文件会替换为正式许可证（建议 MIT）。
+
+在许可证确定之前，不得复制、修改、分发、再许可或用于商业目的。
+
+例外与单独授权：
+
+- 字体（Noto Serif SC / Noto Serif KR 子集）按 SIL Open Font License 1.1 授权，见 `docs/OFL.txt`。
+- 示例文章、界面文案与示例迭代记录版权归作者所有，仅随模板作演示，不随代码许可证授权。
+- 第三方依赖按各自许可证授权，见 `docs/THIRD-PARTY-NOTICES.md`。

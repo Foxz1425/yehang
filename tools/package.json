@@ -1,0 +1,9 @@
+{
+  "name": "yehang-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "字体子集与本地验收工具（可选安装）",
+  "dependencies": {
+    "subset-font": "^2.10.0"
+  }
+}

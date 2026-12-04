@@ -1,0 +1,47 @@
+name: 缺陷报告
+description: 排版、动效、四语、构建或部署出问题
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前先搜一下已有 issue。涉及视觉的，请附截图，并写清浏览器与视口宽度。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 一句话说清现象。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望什么
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 /posts
+        2. 搜索「立冬」
+        3. ……
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 浏览器、系统、Node 版本、是 demo 还是接了自己的后台
+      placeholder: Edge 131 / Windows 11 / Node 22 / demo
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图或日志
+      description: 拖图片进来，或贴构建/控制台输出。
+    validations:
+      required: false

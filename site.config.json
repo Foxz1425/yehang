@@ -1,0 +1,83 @@
+{
+  "site": {
+    "url": "http://localhost:3000",
+    "name": {
+      "zh": "夜航",
+      "en": "Night Flight",
+      "ja": "夜間飛行",
+      "ko": "야간 비행"
+    },
+    "description": {
+      "zh": "夜里写点东西的地方。",
+      "en": "A place for things written at night.",
+      "ja": "夜に書いたものを置く場所。",
+      "ko": "밤에 쓴 것을 두는 곳."
+    },
+    "locale": "zh-CN",
+    "icon": "/icon.png",
+    "ogImage": "/og/site.png",
+    "since": 2026
+  },
+  "author": {
+    "name": "司南",
+    "avatar": "",
+    "email": "",
+    "intro": {
+      "zh": "夜里写的，都放这儿。",
+      "en": "Things written at night, kept here.",
+      "ja": "夜に書いたものを、ここに。",
+      "ko": "밤에 쓴 것을 여기에."
+    }
+  },
+  "home": {
+    "hero": {
+      "lead": "这里只放写下来的东西",
+      "lines": {
+        "zh": ["夜里写下的，", "都留在这里。"],
+        "en": ["Written at night,", "kept here."],
+        "ja": ["夜に書いたものを、", "ここに置く。"],
+        "ko": ["밤에 쓴 것을,", "여기에 둔다."]
+      }
+    },
+    "recent": 3,
+    "earlier": 6
+  },
+  "footer": {
+    "note": "{site}是站的名字；写字的人是 {author}。",
+    "tagline": "夜里写点东西的地方。",
+    "icp": ""
+  },
+  "nav": ["posts", "says", "links", "memo", "about", "log"],
+  "features": {
+    "says": true,
+    "memo": true,
+    "links": true,
+    "log": true,
+    "stats": false,
+    "aiTranslate": false,
+    "bookQuotes": true
+  },
+  "admin": {
+    "path": "/"
+  },
+  "links": {
+    "desc": "夜里的写作存档。",
+    "rules": [
+      "先把本站加进你的友链，再来申请。",
+      "只换写字的站：有自己写的东西、能打开、不挂满广告。",
+      "站挂了超过三个月会被拿掉，先说一声。"
+    ]
+  },
+  "integrations": {
+    "mixspace": {
+      "apiUrl": "http://127.0.0.1:2333/api/v3"
+    },
+    "umami": {
+      "scriptUrl": "",
+      "siteId": ""
+    }
+  },
+  "theme": {
+    "accent": "#a8475a"
+  }
+}

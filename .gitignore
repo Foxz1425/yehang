@@ -1,0 +1,32 @@
+# 依赖与构建
+node_modules/
+.next/
+.next-*/
+out/
+.turbo/
+
+# 本地配置与密钥
+.env
+.env.*
+!.env.example
+
+# 日志与临时
+*.log
+npm-debug.log*
+.vercel
+coverage/
+
+# 工具链
+tools/node_modules/
+tools/package-lock.json
+tools/fonts-src/
+
+# 验收产物
+artifacts/
+shots/
+screenshots/tmp/
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
