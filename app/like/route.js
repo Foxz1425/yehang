@@ -31,7 +31,8 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     return NextResponse.json(await addLike(ipOf(request), visitorOf(request)), { headers: NO_STORE })
-  } catch {
+  } catch (error) {
+    console.error('[like] 记不上：', error?.message || error)
     return NextResponse.json({ count: 0, liked: false, error: '没记上' }, { status: 500, headers: NO_STORE })
   }
 }

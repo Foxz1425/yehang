@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { siteUrl } from '../../lib/site-config'
+import { isLocalMock } from '../../lib/local/mock-db'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,6 +58,13 @@ export async function POST(request) {
   }
   if (!/^https?:\/\/[^\s]+$/i.test(url)) {
     return NextResponse.json({ error: '网址没带 http', code: 'url' }, { status: 400 })
+  }
+
+  // demo 模式不接后台：假装收下，不写任何 core，也不发通知。
+  if (isLocalMock()) {
+    sweep()
+    recent.set(ip, Date.now())
+    return NextResponse.json({ ok: true, demo: true })
   }
 
   let res
