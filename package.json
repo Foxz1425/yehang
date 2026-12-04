@@ -1,14 +1,19 @@
 {
   "name": "yehang",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "夜航 · 一个给写作者的个人博客模板",
+  "engines": {
+    "node": ">=20.11"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "node .next/standalone/server.js",
     "setup:tools": "npm install --prefix tools --ignore-scripts --no-audit --no-fund",
-    "font:build": "node tools/font-subset.cjs"
+    "db:init": "node scripts/db-init.cjs",
+    "font:build": "node tools/font-subset.cjs",
+    "font:check": "node tools/font-check.cjs"
   },
   "dependencies": {
     "next": "^15.5.0",

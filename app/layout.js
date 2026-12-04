@@ -90,8 +90,8 @@ export default async function RootLayout({ children }) {
   const items = navItems()
   const showStats = isOn('stats') && Boolean(cfg.integrations?.umami?.siteId)
 
-  // 运行时读 /srv/mx/assets/font/manifest.json（外部脚本推送后立即生效，无需 rebuild）；
-  // 读不到时回退到打包进构建的 lib/font-manifest.json。
+  // 可选：运行时读 YEHANG_ASSETS_DIR/font/manifest.json（外部脚本推送后立即生效，无需 rebuild）；
+  // 没设或读不到时回退到打包进构建的 lib/font-manifest.json。
   const fontManifest = loadFontManifest()
   const FONT_URL = fontManifest.file
   // 韩文单独一份：Noto Serif SC 没有谚文，Windows 会掉到 Malgun Gothic（黑体）。

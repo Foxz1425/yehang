@@ -29,8 +29,8 @@ export async function generateMetadata({ params }) {
     // 搜索/分享描述用「列表摘句」：作者在后台摘要里选过的原句优先；
     // 但这一句只负责站外和列表，不回写文章开头。
     const description = listExcerpt(post, 120) || String(post.text || '').slice(0, 120)
-    // 这张卡由 211-og-render.py 生成；运行时读 /srv/mx/assets/og/manifest.json，
-    // 新卡推送后立即生效；没有专属卡就退回站点通用卡。
+    // 可选：运行时读 YEHANG_ASSETS_DIR/og/manifest.json（补了新卡不用重新构建）；
+    // 没设或没有专属卡就退回站点通用卡。
     const card = loadOgManifest().posts?.[decoded]?.png || '/og/site.png'
     const url = `/posts/${category}/${decoded}`
     return {

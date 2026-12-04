@@ -30,4 +30,6 @@ screenshots/tmp/
 .DS_Store
 Thumbs.db
 desktop.ini
-tools/font-chars.json
+
+# 运行时生成：点赞盐（备份数据库时一起备份）
+data/

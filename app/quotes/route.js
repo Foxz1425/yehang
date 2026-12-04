@@ -1,18 +1,12 @@
 import { NextResponse } from 'next/server'
-import { readFileSync } from 'node:fs'
 import { addQuote, listBookQuotes } from '../../lib/quote-db'
 
 export const dynamic = 'force-dynamic'
 
-// 写入口令放在 /srv/mx/quote-token（root 600），不进代码库。
-// v92 起：真正的改法是在后台「页面 · 一言的句子」里直接改，这一层留给脚本批量塞句子。
+// 可选：设置 QUOTE_TOKEN 后，脚本可以用 x-quote-token 批量追加句子。
+// 不设就只保留 GET（页面照常读后台那一页）；日常改句子在后台「页面 · 一言的句子」里改。
 function readToken() {
-  if (process.env.QUOTE_TOKEN) return process.env.QUOTE_TOKEN
-  try {
-    return readFileSync('/srv/mx/quote-token', 'utf8').trim()
-  } catch {
-    return ''
-  }
+  return process.env.QUOTE_TOKEN || ''
 }
 
 export async function GET() {

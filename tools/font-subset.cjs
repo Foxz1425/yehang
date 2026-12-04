@@ -7,6 +7,9 @@
  *
  * 用法：
  *   npm run font:build
+ *   npm run font:build -- --from-db        # 额外收数据库里的文章/页面/评论/译文
+ *   npm run font:build -- --with-common    # 额外收 GB2312 一级字，给新文章兜底
+ *   npm run font:build -- --from-db --with-common
  *   YEHANG_FONT_SRC=... YEHANG_KOREAN_FONT_SRC=... npm run font:build
  *
  * 源字体不进仓库：Noto Serif SC / KR 的可变字体 TTF 需要自己下载后放进
@@ -16,6 +19,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const subsetFont = require('subset-font')
+const { collectDbText } = require('./font-db.cjs')
 
 const ROOT = path.join(__dirname, '..')
 const OUT = path.join(ROOT, 'public', 'font')
@@ -70,7 +74,7 @@ function gb2312Level1() {
   return out
 }
 
-function collect() {
+function collect(extraText = '') {
   const chars = new Set()
   for (const [a, b] of EXTRA_RANGES) {
     for (let cp = a; cp <= b; cp++) chars.add(String.fromCodePoint(cp))
@@ -84,6 +88,7 @@ function collect() {
     const full = path.join(ROOT, file)
     if (fs.existsSync(full)) for (const ch of fs.readFileSync(full, 'utf8')) chars.add(ch)
   }
+  for (const ch of extraText) chars.add(ch)
   // 默认只收仓库里真实出现的字（和线上「按用字收子集」一致，体积最小）。
   // 想给还没写到的常用字兜底，就加 --with-common（GB2312 一级字，体积约翻倍）。
   if (process.argv.includes('--with-common')) {
@@ -134,7 +139,14 @@ async function main() {
     process.exit(1)
   }
 
-  const chars = collect()
+  let dbText = ''
+  if (process.argv.includes('--from-db')) {
+    console.log('从数据库收字（文章 / 页面 / 评论 / 译文）…')
+    dbText = await collectDbText()
+    console.log(`数据库正文合计 ${dbText.length.toLocaleString()} 字符`)
+  }
+
+  const chars = collect(dbText)
   const text = [...chars].join('')
   const han = [...chars].filter((c) => c.codePointAt(0) >= 0x3400 && c.codePointAt(0) <= 0x9fff).length
   const source = fs.readFileSync(sc)
@@ -151,6 +163,7 @@ async function main() {
   let koreanInline = null
   if (kr) {
     const koreanChars = hangulFromFiles(walk(path.join(ROOT, 'mock')).concat(['lib/lang-dict.js', 'site.config.json']))
+    for (const ch of hangulFrom(dbText)) koreanChars.add(ch)
     if (koreanChars.size) {
       const kOut = await subsetFont(fs.readFileSync(kr), [...koreanChars].join(''), {
         targetFormat: 'woff2',
