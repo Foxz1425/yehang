@@ -10,7 +10,7 @@
 - [x] 页脚作者句子与海子引文移除；分享卡、OG 卡、字体子集全部重建
 - [x] demo 模式 `YEHANG_DEMO=1`：十篇虚构文章、留言、友链，不连库；示例文章带单图与组图
 - [x] 统计默认关闭；友情链接本站卡片、关于页邮箱、后台入口全部配置化
-- [x] 去除 `/srv/mx`、`/root` 私有路径读取；数据库、AI Key、口令、点赞盐全部走环境变量
+- [x] 去除作者服务器私有路径读取；数据库、AI Key、口令、点赞盐全部走环境变量
 - [x] 中英 README、配置/后台/字体文档、Issue/PR 模板、真实 Demo 截图
 - [x] `sql/init.sql` + `npm run db:init`：空库建表、重复执行幂等
 - [x] `npm run font:check`、`font:build -- --from-db`、`--with-common` 验证
